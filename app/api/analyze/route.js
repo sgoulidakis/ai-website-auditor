@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { analyzeSite } from "@/lib/scraper";
 import { analyzeSEO } from "@/lib/seo";
+import { checkBrokenLinks } from "@/lib/brokenLinks";
+import { generateAIRecommendations }   from "@/lib/ai";
 
 export async function POST(req) {
   try {
@@ -26,52 +28,54 @@ export async function POST(req) {
       targetUrl = `https://${targetUrl}`;
     }
 
-    const site = await analyzeSite(
-      targetUrl
-    );
+    console.log("Analyzing:", targetUrl);
 
-    const seo = analyzeSEO(
-      site.html
+    const site = await analyzeSite(targetUrl);
+
+    const seo = analyzeSEO(site.html);
+
+    const brokenLinks = await checkBrokenLinks(
+      seo.links.all
     );
+const aiRecommendations =
+  await generateAIRecommendations(
+    seo,
+    brokenLinks
+  );
+  console.log("AI RESULT:");
+console.log(aiRecommendations);
 
     return NextResponse.json({
-      seo,
+  seo,
+  title: site.title,
+  htmlLength: site.html?.length || 0,
+  loadTime: site.loadTime || 0,
+  screenshot: site.screenshot || null,
+  brokenLinks,
 
-      title: site.title,
+  accessibility:
+    site.accessibility || {
+      score: null,
+      violations: [],
+    },
 
-      htmlLength:
-        site.html?.length || 0,
-
-      loadTime:
-        site.metrics?.loadTime || 0,
-
-      screenshot:
-        site.screenshot,
-
-      accessibilityScore:
-        site.accessibilityScore,
-
-      imagesWithoutAlt:
-        site.imagesWithoutAlt,
-
-      buttonsWithoutText:
-        site.buttonsWithoutText,
-
-      brokenLinks:
-        site.brokenLinks,
-    });
+  aiRecommendations,
+});
   } catch (error) {
-    console.error(error);
-
-    return NextResponse.json(
-      {
-        error:
-          error.message ||
-          "Unknown error",
-      },
-      {
-        status: 500,
-      }
+    console.error(
+      "Analyze Error:",
+      error
     );
-  }
+
+   return NextResponse.json(
+{
+error:
+error?.message ||
+"Unknown error occurred",
+},
+{
+status: 500,
+}
+);
+}
 }

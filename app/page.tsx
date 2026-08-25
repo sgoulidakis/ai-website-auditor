@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-
 import Image from "next/image";
+import { generatePdf } from "@/lib/pdf";
+
 export default function Home() {
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<any>(null);
@@ -23,7 +24,6 @@ export default function Home() {
       const data = await response.json();
 
       console.log(data);
-
       setResult(data);
     } catch (error) {
       console.error(error);
@@ -61,29 +61,27 @@ export default function Home() {
         </button>
       </div>
 
- {result?.screenshot && (
-  <div className="mt-6 mb-6">
-    <h3 className="font-bold mb-2">
-      Website Screenshot
-    </h3>
+      {result?.screenshot && (
+        <div className="mb-6">
+          <h3 className="font-bold mb-2">
+            Website Screenshot
+          </h3>
 
-    <Image
+          <img
       src={result.screenshot}
-      alt="Website Screenshot"
-      width={1200}
-      height={800}
-      className="border rounded-lg max-w-full"
-    />
-  </div>
-)}
-
+            alt="Website Screenshot"
+            width={1200}
+            height={800}
+            className="border rounded-lg w-full h-auto"
+          />
+        </div>
+      )}
 
       {result && (
         <div className="border rounded-lg p-6">
           {result.error ? (
             <div className="text-red-600">
-              <strong>Error:</strong>{" "}
-              {result.error}
+              <strong>Error:</strong> {result.error}
             </div>
           ) : (
             <>
@@ -149,7 +147,7 @@ export default function Home() {
 
               <p>
                 <strong>Load Time:</strong>{" "}
-                {result.loadTime ?? "N/A"} ms
+                {result.loadTime ?? 0} ms
               </p>
 
               <p>
@@ -159,7 +157,7 @@ export default function Home() {
 
               <div className="mt-6">
                 <h3 className="font-bold mb-2">
-                  Issues
+                  SEO Issues
                 </h3>
 
                 {result.seo?.issues?.length > 0 ? (
@@ -179,6 +177,109 @@ export default function Home() {
                   <p>No issues found ✅</p>
                 )}
               </div>
+			  
+			  {/* Accessibility */}
+
+<div className="mt-6">
+  <h3 className="font-bold mb-2">
+    Accessibility
+  </h3>
+
+  <p>
+    <strong>Accessibility Score:</strong>{" "}
+    {result?.accessibility?.score ?? "N/A"}/100
+  </p>
+
+  {result?.accessibility?.violations?.length > 0 ? (
+    <ul className="list-disc pl-6 mt-2">
+      {result.accessibility.violations.map(
+        (issue: any, index: number) => (
+          <li key={index}>
+            {issue.description}
+          </li>
+        )
+      )}
+    </ul>
+  ) : (
+    <p>No accessibility issues ✅</p>
+  )}
+</div>
+
+{/* Broken Links */}
+
+<div className="mt-6">
+  <h3 className="font-bold mb-2">
+    Broken Links
+  </h3>
+
+  {result?.brokenLinks?.length > 0 ? (
+    <ul className="list-disc pl-6">
+      {result.brokenLinks.map(
+        (link: any, index: number) => (
+          <li key={index}>
+            {link.url} ({link.status})
+          </li>
+        )
+      )}
+    </ul>
+  ) : (
+    <p>No broken links found ✅</p>
+  )}
+</div>
+
+<div className="mt-6">
+  <h3 className="font-bold mb-2">
+    AI Recommendations
+  </h3>
+
+  {Array.isArray(
+    result?.aiRecommendations
+  ) ? (
+    <ul className="list-disc pl-6">
+      {result.aiRecommendations.map(
+        (
+          item: any,
+          index: number
+        ) => (
+          <li key={index}>
+            {item.recommendation}
+          </li>
+        )
+      )}
+    </ul>
+  ) : (
+    <p>No recommendations</p>
+  )}
+</div>
+
+
+<button
+  onClick={async () => {
+    const imageUrl = window.location.origin +
+      result.screenshot;
+
+    const response = await fetch(imageUrl);
+
+    const blob = await response.blob();
+
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      generatePdf({
+        ...result,
+        screenshotData: reader.result,
+      });
+    };
+
+    reader.readAsDataURL(blob);
+  }}
+  className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-semibold"
+>
+  📄 Export PDF Report
+</button>
+			  
+			  
+			  
 
               <div className="mt-6">
                 <h3 className="font-bold mb-2">
